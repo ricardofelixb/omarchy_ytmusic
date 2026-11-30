@@ -78,6 +78,17 @@ Root causes of the non-obvious problems hit while building the plugin, so they a
   `a.addOnDisposeCallback is not a function`, yt-dlp/ejs#79), every **Play with your account**
   lookup came back "Requested format is not available" while signed-out ones played. Such a
   failure now retries signed out and skips the account for 30 minutes (`m_resolve`).
+- **The worker's yt-dlp never upgrades by itself.** bin/ytm syncs the uv environment only when the
+  dependency block changes, so an unpinned `yt-dlp[default]` stayed at the version of the first
+  sync (2026.10.26) while YouTube moved on. yt-dlp 2026.11.23 solves player `b485e332` (it fetches
+  the `tv` player variant) with the same ejs 0.8.0. bin/ytm now upgrades yt-dlp and yt-dlp-ejs
+  once a week before the worker loads them (bounded to 30 s; a failure retries at the next
+  start); raising the `yt-dlp[default]>=` floor still rolls every install forward at once.
+- **The account skip must outlast the worker.** The worker idles out after 3 minutes, shorter than
+  a song, so the 30-minute skip in memory reset every track: each song tried the account (two
+  failed lookups) before playing signed out, and the extra lookups ran into 429s that left songs
+  unplayed. The failure is kept in `~/.cache/omarchy-ytmusic/account-streams-failed.json` with the
+  session's tag; a new worker with the same session honours it.
 
 - **Edits read back late.** After subscribe, unsubscribe or saving a playlist, a fresh read can
   show the old state for 3 to 8 seconds. The shell keeps the user's intent in memory (Store maps)
@@ -132,6 +143,14 @@ Root causes of the non-obvious problems hit while building the plugin, so they a
   worker answers `BOT_CHECK` and the shell stops background lookups and playback until it lifts.
 
 ## The shell (QML)
+
+- **On Wayland every scroll comes from a TouchPad device.** Qt's Wayland plugin registers only a
+  touchpad `QPointingDevice` for the seat (when the compositor has pointer gestures), and
+  `primaryPointingDevice()` then hands it to every wheel event, a mouse's included. A
+  `WheelHandler` with `acceptedDevices: PointerDevice.Mouse` never fired in the panel, though it
+  passed under qmltestrunner (whose wheel comes from a mouse). `WheelScroll` is a MouseArea over
+  the view instead: a wheel's events have no scroll phase, a touchpad's have ScrollBegin/Update/End,
+  and those it passes on to the Flickable with `wheel.accepted = false`.
 
 - **Qt refuses duplicate method names in one component.** Two branches that each add
   `function openChooser()` to Panel.qml merge cleanly in git and then stop the whole panel loading
