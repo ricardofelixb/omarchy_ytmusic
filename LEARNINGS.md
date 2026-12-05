@@ -84,6 +84,11 @@ Root causes of the non-obvious problems hit while building the plugin, so they a
   `a.addOnDisposeCallback is not a function`, yt-dlp/ejs#79), every **Play with your account**
   lookup came back "Requested format is not available" while signed-out ones played. Such a
   failure now retries signed out and skips the account for 30 minutes (`m_resolve`).
+- **No automatic upgrades: the marketplace wants pinned dependencies.** The weekly yt-dlp upgrade
+  (below) was rated Medium in the 2.1.0 update review: code nobody reviewed would run with the
+  session at startup. Since 2.2.0 every package is pinned with hashes in `backend/ytm.py.lock` and
+  bin/ytm syncs only `--locked`; a new yt-dlp needs a plugin release. `bin/ytm upgrade` stays as a
+  by-hand escape hatch that says it leaves the pins.
 - **The worker's yt-dlp never upgrades by itself.** bin/ytm syncs the uv environment only when the
   dependency block changes, so an unpinned `yt-dlp[default]` stayed at the version of the first
   sync (2026.10.26) while YouTube moved on. yt-dlp 2026.11.23 solves player `b485e332` (it fetches
@@ -154,9 +159,13 @@ Root causes of the non-obvious problems hit while building the plugin, so they a
   touchpad `QPointingDevice` for the seat (when the compositor has pointer gestures), and
   `primaryPointingDevice()` then hands it to every wheel event, a mouse's included. A
   `WheelHandler` with `acceptedDevices: PointerDevice.Mouse` never fired in the panel, though it
-  passed under qmltestrunner (whose wheel comes from a mouse). `WheelScroll` is a MouseArea over
+  passed under qmltestrunner (whose wheel comes from a mouse). `YtmWheelScroll` is a MouseArea over
   the view instead: a wheel's events have no scroll phase, a touchpad's have ScrollBegin/Update/End,
   and those it passes on to the Flickable with `wheel.accepted = false`.
+- **Shell types can hide plugin types.** Explicit module imports win over the implicit
+  same-directory import. When Omarchy 4.6.0 added `WheelScroll` to `qs.Ui`, it took the place
+  of the plugin's `WheelScroll`, but had `flickable` instead of `view`, so the panel could not
+  load. Use plugin-specific names such as `YtmWheelScroll` to avoid these collisions.
 
 - **Qt refuses duplicate method names in one component.** Two branches that each add
   `function openChooser()` to Panel.qml merge cleanly in git and then stop the whole panel loading
