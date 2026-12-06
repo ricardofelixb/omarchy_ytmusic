@@ -167,6 +167,12 @@ Root causes of the non-obvious problems hit while building the plugin, so they a
   of the plugin's `WheelScroll`, but had `flickable` instead of `view`, so the panel could not
   load. Use plugin-specific names such as `YtmWheelScroll` to avoid these collisions.
 
+- **The bar tracks the widget mounted in its slot, not a nested panel.** `qs.Ui.Panel.switchPanel`
+  hands the panel item to the popout coordinator, and `Bar.qml switchPanelFrom` only moves between
+  items a slot holds (`slot.activeItem === owner`). This plugin's Panel is loaded by its bar widget,
+  so it is never a slot item, the coordinator returns false and `Tab` does nothing. A plugin that
+  nests its Panel handles `PanelKeyCatcher.tabRequested` itself; `hostWidget` exists for the same
+  reason.
 - **Qt refuses duplicate method names in one component.** Two branches that each add
   `function openChooser()` to Panel.qml merge cleanly in git and then stop the whole panel loading
   ("Duplicate method name"). After any merge, load the panel (headless harness or qmllint
