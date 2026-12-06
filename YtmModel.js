@@ -1647,7 +1647,7 @@ var KEYS = [
   { id: "album", group: "Song", keys: ["o"], title: "go to album" },
   { id: "queueMove", group: "Song", keys: ["J", "K"], title: "move a queued song down / up" },
   { id: "remove", group: "Song", caught: ["x"], title: "remove (queue, own playlist, Liked Music, recent search)" },
-  { id: "menu", group: "Menus", keys: ["m", "."], title: "the row's menu (or right-click)" },
+  { id: "menu", group: "Menus", keys: ["m", ".", "\\"], title: "the row's menu (or right-click)" },
   { id: "pageMenu", group: "Menus", keys: ["M"], title: "the page's menu (Library: account)" },
   { id: "order", group: "Menus", keys: ["O"], title: "next sort order on a page that has one (Charts: the country)" },
   { id: "find", group: "Menus", keys: ["f"], title: "find in a page's songs (album, playlist, Liked Music, History) or the suggested artists" },
