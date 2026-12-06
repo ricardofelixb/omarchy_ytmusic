@@ -342,6 +342,25 @@ test("every text key is dispatched in Panel.qml, and the features doc and header
   assert.ok(features.includes(row), "docs/FEATURES.md keys row is Model.keysReadme():\n" + row)
 })
 
+test("Tab cycles this panel's tabs; the shell's panel hop cannot reach a nested panel", () => {
+  const panel = fs.readFileSync(path.join(ROOT, "Panel.qml"), "utf8")
+  assert.equal(Model.keyHint("cycleTabs"), "Tab / Shift+Tab")
+  const handler = panel.match(/onTabRequested: function\(direction\) \{([\s\S]*?)\n      \}/)
+  assert.ok(handler, "Panel.qml handles tabRequested")
+  assert.ok(handler[1].includes("root.cycleTab(direction)"), "Tab walks the tabs both ways")
+  assert.ok(handler[1].includes("editor.tabFocus(direction)"), "the playlist editor still tabs between its fields")
+  assert.ok(!panel.includes("switchPanel("), "Bar.qml matches the widget in its slot, so the hop does nothing here")
+  const cycle = panel.match(/function cycleTab\(direction\) \{([\s\S]*?)\n  \}/)
+  assert.ok(cycle, "cycleTab exists")
+  const keys = [...panel.matchAll(/\{ key: "(\w+)", title: "/g)].map(m => m[1])
+  assert.equal(keys.length, 5, keys.join(", "))
+  assert.ok(cycle[1].includes("tabs[i].key === tab"), "it starts from the tab on screen")
+  assert.ok(cycle[1].includes("% tabs.length"), "it wraps at both ends")
+  const wrap = (at, step) => keys[(at + step + keys.length * 2) % keys.length]
+  assert.deepEqual([0, 1, 2, 3, 4].map(i => wrap(0, i)), keys, "Tab from Now walks every tab and back to Now")
+  assert.equal(wrap(0, -1), keys[keys.length - 1], "Shift+Tab from Now lands on Explore")
+})
+
 test("chordAllowed: Ctrl, Alt and Meta chords are not shortcuts", () => {
   const SHIFT = 0x02000000, CTRL = 0x04000000, ALT = 0x08000000, META = 0x10000000, KEYPAD = 0x20000000
   assert.equal(Model.chordAllowed(0), true)

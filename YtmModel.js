@@ -1627,6 +1627,7 @@ function actionRows(actions, armed) {
 
 var KEYS = [
   { id: "tab", group: "Move", keys: ["1", "2", "3", "4", "5"], label: ["1-5"], title: "switch tab: Now, Search, Library, Home, Explore" },
+  { id: "cycleTabs", group: "Move", caught: ["Tab", "Shift+Tab"], title: "cycle through the tabs" },
   { id: "search", group: "Move", keys: ["/"], title: "search" },
   { id: "move", group: "Move", caught: ["j", "k", "↑", "↓"], title: "move" },
   { id: "top", group: "Move", keys: ["g"], title: "first row" },

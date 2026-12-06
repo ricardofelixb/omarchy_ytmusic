@@ -15,29 +15,30 @@ import "YtmModel.js" as Model
 // the playlist editor. When the tab labels do not fit the panel's width, the
 // tabs show their icons.
 // Keys (Model.KEYS; ? lists them): 1-5 switch tab: Now, Search, Library,
-// Home, Explore · / search · j / k / ↑ / ↓ move · g first row · G last row
-// (loads more), or a long list's Load all row · Enter play or open · h / l /
-// ← / → seek 10 s on Now, or the page's chips · Esc leave the field → close
-// the picker, editor or menu → clear the filter → back → close · Space
-// play/pause · n play next (a song, album or playlist) · a add to queue · R
-// start radio from the row, the artist page, Liked Music or the current song
-// · s shuffle · r repeat · L like · S save to library or subscribe (the row,
-// else the page) · D dislike the row's song (again to undo) or the one
-// playing, which skips · p add to playlist (the song, or a whole album,
-// playlist or mix row) · A go to artist (of the row, the album page's artist
-// or the playlist's author, or the current song) · o go to album (an
-// episode's podcast) · J / K move a queued song, or a song of your own
-// playlist, down / up · i add the suggestion under the cursor to your
-// playlist · x remove (queue, own playlist, Liked Music, Episodes for Later,
-// recent search; History: press twice) · m / . the row's menu (or
-// right-click) · M the page's menu (Library: account) · O next sort order on
-// a page that has one (Charts: the country) · f find in a page's songs
-// (album, playlist, Liked Music, History), a podcast's episodes or the
-// suggested artists · e edit your playlist: details, order, voting,
+// Home, Explore · Tab / Shift+Tab cycle through the tabs · / search · j / k /
+// ↑ / ↓ move · g first row · G last row (loads more), or a long list's Load
+// all row · Enter play or open · h / l / ← / → seek 10 s on Now, or the
+// page's chips · Esc leave the field → close the picker, editor or menu →
+// clear the filter → back → close · Space play/pause · n play next (a song,
+// album or playlist) · a add to queue · R start radio from the row, the
+// artist page, Liked Music or the current song · s shuffle · r repeat · L
+// like · S save to library or subscribe (the row, else the page) · D dislike
+// the row's song (again to undo) or the one playing, which skips · p add to
+// playlist (the song, or a whole album, playlist or mix row) · A go to artist
+// (of the row, the album page's artist or the playlist's author, or the
+// current song) · o go to album (an episode's podcast) · J / K move a queued
+// song, or a song of your own playlist, down / up · i add the suggestion
+// under the cursor to your playlist · x remove (queue, own playlist, Liked
+// Music, Episodes for Later, recent search; History: press twice) · m / . the
+// row's menu (or right-click) · M the page's menu (Library: account) · O next
+// sort order on a page that has one (Charts: the country) · f find in a
+// page's songs (album, playlist, Liked Music, History), a podcast's episodes
+// or the suggested artists · e edit your playlist: details, order, voting,
 // collaborators · ? these keys · y cycle the pane under the song: Queue,
 // Lyrics, Related · t cycle the queue tuner chip: All, Discover, Popular and
 // the rest · [ / ] playback speed down / up (0.5x to 2x, kept apart for
 // episodes).
+
 // Text keys go through Model.keyId to runKey(); Ctrl and Alt chords are
 // ignored. Views offer optional hooks, checked with typeof: horizontal(dx),
 // cycleOrder(), find(), playNext(i) / addToQueue(i), menu(i), pageMenu(),
@@ -94,6 +95,14 @@ Panel {
     stack = []
     if (key === "search") Qt.callLater(focusSearch)
     else Qt.callLater(function() { keyCatcher.forceActiveFocus() })
+  }
+
+  // Tab and Shift+Tab walk the tabs in bar order, wrapping at the ends.
+  function cycleTab(direction) {
+    var at = 0
+    for (var i = 0; i < tabs.length; i++) if (tabs[i].key === tab) at = i
+    var step = direction < 0 ? -1 : 1
+    setTab(tabs[(at + step + tabs.length) % tabs.length].key)
   }
 
   function focusSearch() {
@@ -576,6 +585,7 @@ Panel {
       var chosen = tabs[Number(text) - 1]
       if (chosen) setTab(chosen.key)
     }
+    else if (id === "cycleTabs") cycleTab(1)
     else if (id === "search") setTab("search")
     else if (id === "playNext") listAction("next")
     else if (id === "addToQueue") listAction("queue")
@@ -716,10 +726,11 @@ Panel {
       blocked: searchView.field.activeFocus || root.anyInputFocused()
 
       onCloseRequested: root.handleEscape()
-      // With the editor open, Tab goes back into its fields.
+      // Tab walks this panel's tabs; in the playlist editor it still moves
+      // between its fields.
       onTabRequested: function(direction) {
         if (editor.open) editor.tabFocus(direction)
-        else root.switchPanel(direction)
+        else root.cycleTab(direction)
       }
       onMoveRequested: function(dx, dy) {
         if (dy !== 0) root.moveCursor(dy)
