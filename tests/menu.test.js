@@ -361,6 +361,20 @@ test("Tab cycles this panel's tabs; the shell's panel hop cannot reach a nested 
   assert.equal(wrap(0, -1), keys[keys.length - 1], "Shift+Tab from Now lands on Explore")
 })
 
+test("Search keeps panel focus on tab changes and accepts explicit editing", () => {
+  const panel = fs.readFileSync(path.join(ROOT, "Panel.qml"), "utf8")
+  const setTab = panel.match(/function setTab\(key, editSearch\) \{([\s\S]*?)\n  \}/)[1]
+  const focus = edit => {
+    let target
+    Function("key", "editSearch", "picker", "itemMenu", "editor", "Qt", "focusSearch", "keyCatcher", "let tab, stack;" + setTab)(
+      "search", edit, ...Array(3).fill({ close() {} }), { callLater: fn => fn() },
+      () => { target = "field" }, { forceActiveFocus() { target = "panel" } })
+    return target
+  }
+  assert.equal(focus(), "panel")
+  assert.equal(focus(true), "field")
+})
+
 test("chordAllowed: Ctrl, Alt and Meta chords are not shortcuts", () => {
   const SHIFT = 0x02000000, CTRL = 0x04000000, ALT = 0x08000000, META = 0x10000000, KEYPAD = 0x20000000
   assert.equal(Model.chordAllowed(0), true)
