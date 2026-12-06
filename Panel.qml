@@ -29,9 +29,9 @@ import "YtmModel.js" as Model
 // current song) · o go to album (an episode's podcast) · J / K move a queued
 // song, or a song of your own playlist, down / up · i add the suggestion
 // under the cursor to your playlist · x remove (queue, own playlist, Liked
-// Music, Episodes for Later, recent search; History: press twice) · m / . the
-// row's menu (or right-click) · M the page's menu (Library: account) · O next
-// sort order on a page that has one (Charts: the country) · f find in a
+// Music, Episodes for Later, recent search; History: press twice) · m / . / \
+// the row's menu (or right-click) · M the page's menu (Library: account) · O
+// next sort order on a page that has one (Charts: the country) · f find in a
 // page's songs (album, playlist, Liked Music, History), a podcast's episodes
 // or the suggested artists · e edit your playlist: details, order, voting,
 // collaborators · ? these keys · y cycle the pane under the song: Queue,
