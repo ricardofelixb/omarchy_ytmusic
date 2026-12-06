@@ -87,13 +87,13 @@ Panel {
     { key: "explore", title: "Explore", icon: "󰆌" }
   ]
 
-  function setTab(key) {
+  function setTab(key, editSearch) {
     picker.close()
     itemMenu.close()
     editor.close()
     tab = key
     stack = []
-    if (key === "search") Qt.callLater(focusSearch)
+    if (key === "search" && editSearch) Qt.callLater(focusSearch)
     else Qt.callLater(function() { keyCatcher.forceActiveFocus() })
   }
 
@@ -586,7 +586,7 @@ Panel {
       if (chosen) setTab(chosen.key)
     }
     else if (id === "cycleTabs") cycleTab(1)
-    else if (id === "search") setTab("search")
+    else if (id === "search") setTab("search", true)
     else if (id === "playNext") listAction("next")
     else if (id === "addToQueue") listAction("queue")
     else if (id === "radio") startRadio()
@@ -974,6 +974,7 @@ Panel {
 
         SearchView {
           id: searchView
+          onCycleTabRequested: direction => root.cycleTab(direction)
           anchors.fill: parent
           visible: root.tab === "search" && !root.page
           service: root.service

@@ -33,7 +33,7 @@ Item {
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property string scope: store ? store.scope : ""
   readonly property var resultRows: store ? Model.flattenSearch(store.result, store.filter, { scope: store.scope }) : []
-  // Suggestions show above the results while you type; Tab / Shift+Tab put
+  // Suggestions show above the results while you type; Ctrl+N / Ctrl+P put
   // them in the field. An empty field lists your recent searches.
   // Down from the field keeps them (holdSuggestions) so k reaches the
   // rich rows; typing, Enter, Esc or a search picked lets them go.
@@ -58,6 +58,7 @@ Item {
   signal openRequested(var item)
   // The field gave up focus (Down, Enter, Esc): the panel takes keys again.
   signal leftField()
+  signal cycleTabRequested(int direction)
   // A row's menu (m, '.', right-click): Panel opens it.
   signal itemMenuRequested(var request)
   // The More filters chooser { title, subtitle, choices, onChoice }: Panel opens it.
@@ -326,7 +327,7 @@ Item {
     var item = row.item
     if (Model.forgetQuery(store.recent, item.text).length !== store.recent.length) store.forgetQuery(item.text)
     if (!item.remote || !signedIn) return
-    // The rows belong to the text they were suggested for, not to what Tab
+    // The rows belong to the text they were suggested for, not to what completion
     // put in the field since ("" for the empty field's past searches).
     var typed = searchField.text.trim() === "" ? "" : store.suggestionsFor
     store.removeSuggestion(item.text, typed, function(reply) {
@@ -368,7 +369,7 @@ Item {
       : root.scope === "uploads" ? "Search your uploads" : "Search YouTube Music"
     foreground: root.foreground
     font.family: root.fontFamily
-    activeFocusOnTab: false  // Tab cycles the suggestions here, never Qt's focus chain
+    activeFocusOnTab: false  // Tab changes the panel tab, not Qt focus.
 
     Component.onCompleted: if (root.store) root.setText(root.store.query)
     onTextChanged: {
@@ -396,7 +397,10 @@ Item {
         root.leaveField(true)
         event.accepted = true
       } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-        root.cycleSuggestion(event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1)
+        root.cycleTabRequested(event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1)
+        event.accepted = true
+      } else if (event.modifiers === Qt.ControlModifier && (event.key === Qt.Key_N || event.key === Qt.Key_P)) {
+        root.cycleSuggestion(event.key === Qt.Key_P ? -1 : 1)
         event.accepted = true
       } else if (event.key === Qt.Key_Down) {
         root.holdSuggestions = true
