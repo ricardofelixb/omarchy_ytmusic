@@ -159,13 +159,16 @@ Root causes of the non-obvious problems hit while building the plugin, so they a
   touchpad `QPointingDevice` for the seat (when the compositor has pointer gestures), and
   `primaryPointingDevice()` then hands it to every wheel event, a mouse's included. A
   `WheelHandler` with `acceptedDevices: PointerDevice.Mouse` never fired in the panel, though it
-  passed under qmltestrunner (whose wheel comes from a mouse). `YtmWheelScroll` is a MouseArea over
+  passed under qmltestrunner (whose wheel comes from a mouse). `PanelWheel` is a MouseArea over
   the view instead: a wheel's events have no scroll phase, a touchpad's have ScrollBegin/Update/End,
   and those it passes on to the Flickable with `wheel.accepted = false`.
-- **Shell types can hide plugin types.** Explicit module imports win over the implicit
-  same-directory import. When Omarchy 4.6.0 added `WheelScroll` to `qs.Ui`, it took the place
-  of the plugin's `WheelScroll`, but had `flickable` instead of `view`, so the panel could not
-  load. Use plugin-specific names such as `YtmWheelScroll` to avoid these collisions.
+
+- **A shell module's type beats a plugin component of the same name.** Omarchy 4.6 added
+  `WheelScroll` (a WheelHandler with `flickable`) to `qs.Ui`. Files that `import qs.Ui` got it in
+  place of `components/WheelScroll.qml`, so `view:` failed ("Cannot assign to non-existent
+  property") and the Queue view, hence the panel, stopped loading. The component is now
+  `PanelWheel`. Name plugin components so they can't collide with `qs.Ui`/`qs.Commons`
+  (`ls /usr/share/omarchy/shell/Ui`), and check the journal after every Omarchy update.
 
 - **The bar tracks the widget mounted in its slot, not a nested panel.** `qs.Ui.Panel.switchPanel`
   hands the panel item to the popout coordinator, and `Bar.qml switchPanelFrom` only moves between
@@ -173,6 +176,7 @@ Root causes of the non-obvious problems hit while building the plugin, so they a
   so it is never a slot item, the coordinator returns false and `Tab` does nothing. A plugin that
   nests its Panel handles `PanelKeyCatcher.tabRequested` itself; `hostWidget` exists for the same
   reason.
+
 - **Qt refuses duplicate method names in one component.** Two branches that each add
   `function openChooser()` to Panel.qml merge cleanly in git and then stop the whole panel loading
   ("Duplicate method name"). After any merge, load the panel (headless harness or qmllint
