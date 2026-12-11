@@ -83,7 +83,7 @@ from ytm_proto import (  # noqa: E402, F401 - re-exported for tests and tools
 )
 
 PROTOCOL = 1
-VERSION = "2.2.1"
+VERSION = "2.2.2"
 # Search and suggestions live in ytm_search; the CLI offers its filters.
 SEARCH_FILTERS = search.FILTERS
 RATINGS = ("LIKE", "DISLIKE", "INDIFFERENT")
@@ -567,9 +567,15 @@ class Worker:
     def note_account_streams_failed(self, tag):
         """Skip the account's lookups for ACCOUNT_RETRY_SECS, in this worker
         and the next ones while the session is the same. ``tag`` is the
-        session the failed lookup used, not one a sign-in loaded since."""
+        session the failed lookup used: when a sign-in loaded another session
+        while the lookup ran, nothing is noted, so the new session gets its
+        own try."""
         now = time.time()
-        self.account_streams_failed = now
+        with self.swap_lock:
+            if tag is None or self.cookies is None or self.cookies.tag != tag:
+                norm.log("account lookup failed for a session that is gone; not skipping the new one")
+                return
+            self.account_streams_failed = now
         try:
             caches.private_dir(caches.cache_root())
             caches.write_private(account_failure_path(), json.dumps({"at": now, "session": tag}).encode())
@@ -581,7 +587,7 @@ class Worker:
         was within ACCOUNT_RETRY_SECS; else None (another session gets its own
         try)."""
         try:
-            data = json.loads(account_failure_path().read_text())
+            data = json.loads(caches.read_small(account_failure_path()))
         except (OSError, ValueError):
             return None
         at = data.get("at") if isinstance(data, dict) else None
@@ -1086,7 +1092,15 @@ def cmd_auth(args):
             account = auth.import_from_headers(raw)
         else:
             browser, _, profile = (args.from_browser or "chromium").partition(":")
-            account = auth.import_from_browser(browser, profile or None, args.authuser, args.keyring)
+            try:
+                account = auth.import_from_browser(browser, profile or None, args.authuser, args.keyring)
+            except auth.AuthError:
+                # Omarchy ships Chrome as its browser, and a fresh Chromium
+                # profile is there but signed out: the default path falls back,
+                # where Chrome is installed (else Chromium's error stands).
+                if args.from_browser or not auth.CHROME_CONFIG.is_dir():
+                    raise
+                account = auth.import_from_browser("chrome", None, args.authuser, args.keyring)
     except auth.AuthError as exc:
         print(f"Sign-in failed: {exc}", file=sys.stderr)
         return 1
@@ -1244,9 +1258,9 @@ def main(argv=None):
     p.add_argument("method", choices=sorted(METHODS))
     p.add_argument("params", nargs="?", default="{}", help="JSON object, or - to read it from stdin (for tokens)")
     p.add_argument("--reply", action="store_true", help="print the whole reply (cached, age, http, ms)")
-    p = sub.add_parser("auth", help="sign in (default: import from a Chromium profile)")
+    p = sub.add_parser("auth", help="sign in (default: import from Chromium, then Chrome)")
     source = p.add_mutually_exclusive_group()
-    source.add_argument("--from-browser", metavar="BROWSER[:PROFILE]", help="default chromium, auto-detected profile")
+    source.add_argument("--from-browser", metavar="BROWSER[:PROFILE]", help="default chromium, then chrome; auto-detected profile")
     source.add_argument("--paste", action="store_true", help="read request headers from stdin")
     source.add_argument("--clipboard", action="store_true", help="read request headers from the clipboard")
     p.add_argument("--authuser", type=int, default=0, help="Google account index when signed in to several")
